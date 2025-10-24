@@ -1,5 +1,6 @@
 
 import React from 'react';
+import EventNoteIcon from '@mui/icons-material/EventNote';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppBar, Toolbar, Typography, Button, Avatar, Box } from '@mui/material';
 import { motion } from 'framer-motion';
@@ -34,6 +35,7 @@ const Navbar = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Avatar src={user.photoURL || ''} alt={user.displayName || user.email} />
               <Typography variant="subtitle1" sx={{ color: 'white' }}>{user.displayName || user.email}</Typography>
+              <EventNoteIcon sx={{ fontSize: 36, color: '#90caf9', bgcolor: '#e3eafe', borderRadius: '50%', p: 1, boxShadow: 2 }} />
               <Button color="inherit" onClick={handleLogout}>Logout</Button>
             </Box>
           )}

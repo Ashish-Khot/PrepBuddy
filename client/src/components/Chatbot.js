@@ -1,20 +1,15 @@
 
+
+
 import React, { useState, useRef, useEffect } from 'react';
 import './Chatbot.css';
 
 const BOT_AVATAR = 'https://i.imgur.com/7k12EPD.png';
-const USER_AVATAR = 'https://i.imgur.com/8Km9tLL.png';
-
-const initialMessages = [
-  {
-    sender: 'bot',
-    text: 'Hello! I am PrepBuddy AI. How can I help you today?',
-    timestamp: new Date().toLocaleTimeString(),
-  },
-];
 
 function Chatbot() {
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState([
+    { sender: 'bot', text: "Hi! 👋 I'm PrepBuddy, your guide today.", timestamp: new Date().toLocaleTimeString() },
+  ]);
   const [input, setInput] = useState('');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -24,65 +19,30 @@ function Chatbot() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
 
-  const fetchBotResponse = async (userText) => {
+  // Date separator (for demo, static date)
+  const dateSeparator = <div className="chatbot-date-separator">October 15, 2024</div>;
+
+  // Option click handler (for demo, just adds message)
+  const handleOptionClick = async (optionText) => {
+    setMessages(prev => [...prev, { sender: 'user', text: optionText, timestamp: new Date().toLocaleTimeString() }]);
     setLoading(true);
-    try {
-      const response = await fetch('https://api-inference.huggingface.co/models/gpt2', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer YOUR_HF_API_KEY`, // Replace with your actual key
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ inputs: userText }),
-      });
-      const data = await response.json();
-      let botText = "Sorry, I couldn't understand.";
-      if (Array.isArray(data) && data[0]?.generated_text) {
-        botText = data[0].generated_text;
-      } else if (data?.generated_text) {
-        botText = data.generated_text;
-      }
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: botText,
-          timestamp: new Date().toLocaleTimeString(),
-        },
-      ]);
-    } catch (error) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: 'Error fetching response.',
-          timestamp: new Date().toLocaleTimeString(),
-        },
-      ]);
-    }
+    await sendMessage(optionText);
     setLoading(false);
+  };
+
+  const sendMessage = async (userText) => {
+    // ...existing code for API call...
+    // For demo, just echo userText
+    setMessages(prev => [...prev, { sender: 'bot', text: `You selected: ${userText}`, timestamp: new Date().toLocaleTimeString() }]);
   };
 
   const handleSend = async () => {
     if (!input.trim()) return;
-    const userMessage = {
-      sender: 'user',
-      text: input,
-      timestamp: new Date().toLocaleTimeString(),
-    };
-    setMessages(prev => [...prev, userMessage]);
+    setMessages(prev => [...prev, { sender: 'user', text: input, timestamp: new Date().toLocaleTimeString() }]);
     setInput('');
     setLoading(true);
-    // Show loading message
-    setMessages(prev => [
-      ...prev,
-      {
-        sender: 'bot',
-        text: 'Thinking...',
-        timestamp: new Date().toLocaleTimeString(),
-      },
-    ]);
-    await fetchBotResponse(input);
+    await sendMessage(input);
+    setLoading(false);
   };
 
   return (
@@ -105,25 +65,21 @@ function Chatbot() {
         </button>
       )}
       {open && (
-        <div className="chatbot-container">
+        <div className="chatbot-container chatbot-sendbird-style">
           <div className="chatbot-header">
-            <img src={BOT_AVATAR} alt="Bot" className="chatbot-avatar" />
-            <span>PrepBuddy AI Chatbot</span>
+            <div className="chatbot-header-avatar">
+              <img src={BOT_AVATAR} alt="Bot" />
+            </div>
+            <div className="chatbot-header-title">PrepBuddy</div>
             <button className="chatbot-close-btn" onClick={() => setOpen(false)} title="Close">×</button>
           </div>
+          {dateSeparator}
           <div className="chatbot-messages">
             {messages.map((msg, idx) => (
-              <div
-                key={idx}
-                className={`chatbot-message ${msg.sender}`}
-              >
-                <img
-                  src={msg.sender === 'bot' ? BOT_AVATAR : USER_AVATAR}
-                  alt={msg.sender}
-                  className="chatbot-message-avatar"
-                />
-                <div className="chatbot-message-bubble">
-                  <span>{msg.text}</span>
+              <div key={idx} className={`chatbot-message ${msg.sender}`}> 
+                <div className={`chatbot-message-bubble chatbot-bubble-${msg.sender} ${msg.isOption ? 'chatbot-option-bubble' : ''}`}>
+                  <div className="chatbot-message-sender">{msg.sender === 'user' ? 'You' : 'PrepBuddy'}</div>
+                  <span className="chatbot-message-text">{msg.text}</span>
                   <div className="chatbot-message-time">{msg.timestamp}</div>
                 </div>
               </div>
@@ -138,11 +94,13 @@ function Chatbot() {
               placeholder="Type your message..."
               className="chatbot-input"
               onKeyDown={e => e.key === 'Enter' && handleSend()}
+              disabled={loading}
             />
-            <button onClick={handleSend} className="chatbot-send-btn" disabled={loading}>
+            <button onClick={handleSend} className="chatbot-send-btn" disabled={loading || !input.trim()}>
               {loading ? 'Sending...' : 'Send'}
             </button>
           </div>
+          <div className="chatbot-footer">Powered by <b>PrepBuddy</b></div>
         </div>
       )}
     </>

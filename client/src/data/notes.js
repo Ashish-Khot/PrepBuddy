@@ -12,4 +12,7 @@ export const notesData = {
     { name: "IT Notes 1", file: "/resources/it/notes1.pdf" },
     { name: "IT Slides", file: "/resources/it/slides1.pptx" },
   ],
+  dbms: [
+    { name: "DBMS Notes (Download)", file: "/resources/dbms/DBMS_NOTES.pdf" },
+  ],
 };

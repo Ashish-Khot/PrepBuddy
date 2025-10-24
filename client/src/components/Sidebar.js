@@ -14,7 +14,7 @@ import { useNavigate } from 'react-router-dom';
 
 const navItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-  { text: 'Courses', icon: <MenuBookIcon />, path: '/courses' },
+  { text: 'Courses', icon: <MenuBookIcon />, path: '/category' },
   { text: 'Tests & Exams', icon: <AssignmentIcon />, path: '/tests' },
   { text: 'My Notes', icon: <NoteIcon />, path: '/notes' },
   { text: 'Schedule', icon: <ScheduleIcon />, path: '/schedule' },
@@ -59,7 +59,7 @@ const Sidebar = ({ selected, onSelect }) => {
       <Box sx={{ flexGrow: 1 }} />
       <Divider />
       <List>
-        <ListItem button>
+        <ListItem button onClick={() => navigate('/settings')}>
           <ListItemIcon><SettingsIcon /></ListItemIcon>
           <ListItemText primary="Settings" />
         </ListItem>

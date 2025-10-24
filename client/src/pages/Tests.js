@@ -1,68 +1,42 @@
 import React, { useState, useEffect } from "react";
 import { exams } from "../data/exams";
 import { questions } from "../data/questions";
-import {
-  Box,
-  Typography,
-  Grid,
-  Card,
-  CardContent,
-  CardActions,
-  Button,
-  Chip,
-  Tooltip,
-  Dialog,
-  DialogContent,
-  IconButton,
-  TextField,
-  InputAdornment,
-  MenuItem,
-  Divider,
-} from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import DescriptionIcon from "@mui/icons-material/Description";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import CloseIcon from "@mui/icons-material/Close";
-import PlayCircleFilledWhiteIcon from '@mui/icons-material/PlayCircleFilledWhite';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Grid';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import IconButton from '@mui/material/IconButton';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import Description from '@mui/icons-material/Description';
+import Replay from '@mui/icons-material/Replay';
+import CloseIcon from '@mui/icons-material/Close';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import DescriptionIcon from '@mui/icons-material/Description';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
-import HourglassTopIcon from '@mui/icons-material/HourglassTop';
-import MCQTest from "../components/MCQTest";
+import PlayCircleFilledWhiteIcon from '@mui/icons-material/PlayCircleFilledWhite';
+import MCQTest from '../components/MCQTest';
+import { motion } from 'framer-motion';
 
 const difficultyColor = {
-  Easy: "success",
-  Medium: "warning",
-  Hard: "error",
-};
-
-const statusColor = {
-  Available: "primary",
-  Completed: "success",
-  "In Progress": "warning",
+  Easy: 'success',
+  Medium: 'warning',
+  Hard: 'error',
 };
 
 const Tests = () => {
+  const [userProgress, setUserProgress] = useState({});
+  const [dashboardStats, setDashboardStats] = useState({});
   const [open, setOpen] = useState(false);
   const [activeExam, setActiveExam] = useState(null);
+  const [viewResultExam, setViewResultExam] = useState(null);
+  const [showInstructions, setShowInstructions] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
-  const [viewResultExam, setViewResultExam] = useState(null);
-  // Reset all progress and dashboard stats on initial load
-  useEffect(() => {
-    localStorage.setItem("userExamProgress", JSON.stringify({}));
-  }, []);
-  const [userProgress, setUserProgress] = useState({});
-  // Real-time dashboard stats
-  const [dashboardStats, setDashboardStats] = useState({
-    available: 0,
-    completed: 0,
-    attemptsUsed: 0,
-    maxAttempts: 0,
-    achievements: 0,
-    achievementsArr: [],
-  });
 
   // Load user progress from localStorage in real time
   useEffect(() => {
@@ -131,7 +105,7 @@ const Tests = () => {
   };
   const getExamScore = (exam) => {
     const progress = userProgress[exam.id];
-    return progress && progress.score != null ? progress.score : null;
+   return progress && progress.score != null ? progress.score : null;
   };
   const getExamAttempts = (exam) => {
     const progress = userProgress[exam.id];
@@ -154,15 +128,20 @@ const Tests = () => {
   const achievements = achievementsArr.length;
 
   const handleStart = (exam, isRetake = false) => {
+    setActiveExam(exam);
+    setShowInstructions(true);
+  };
+
+  const handleStartConfirmed = () => {
     // Mark as in progress, but do NOT increment attempts here
     const progress = { ...userProgress };
-    progress[exam.id] = {
-      ...(progress[exam.id] || {}),
+    progress[activeExam.id] = {
+      ...(progress[activeExam.id] || {}),
       status: "In Progress",
       // attempts will be incremented after submission
     };
     saveUserProgress(progress);
-    setActiveExam(exam);
+    setShowInstructions(false);
     setOpen(true);
   };
   const handleClose = () => {
@@ -187,6 +166,7 @@ const Tests = () => {
   const handleViewResults = (exam) => {
     setViewResultExam(exam);
   };
+  // ...existing code...
   const handleCloseResults = () => {
     setViewResultExam(null);
   };
@@ -222,280 +202,170 @@ const Tests = () => {
   // ...existing code... (dashboard stats are now defined above for the new dashboard)
 
   return (
-    <Box sx={{ p: { xs: 1, md: 4 }, bgcolor: "#f7faff", minHeight: "100vh" }}>
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3, flexWrap: 'wrap' }}>
-        <Box>
-          <Typography variant="h4" fontWeight={700} mb={0.5}>
-            Test Center
-          </Typography>
-          <Typography color="text.secondary" mb={0.5}>
-            Practice tests and assessments
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-          <TextField
-            size="small"
-            placeholder="Search tests..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon />
-                </InputAdornment>
-              ),
-              sx: { bgcolor: '#fff', borderRadius: 2 }
-            }}
-            sx={{ minWidth: 200 }}
-          />
-          <TextField
-            select
-            size="small"
-            value={filter}
-            onChange={e => setFilter(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <FilterListIcon />
-                </InputAdornment>
-              ),
-              sx: { bgcolor: '#fff', borderRadius: 2 }
-            }}
-            sx={{ minWidth: 120 }}
-          >
-            <MenuItem value="All">All Tests</MenuItem>
-            <MenuItem value="Available">Available</MenuItem>
-            <MenuItem value="Completed">Completed</MenuItem>
-            <MenuItem value="In Progress">In Progress</MenuItem>
-          </TextField>
-        </Box>
+    <Box sx={{ bgcolor: '#f8f9fb', minHeight: '100vh', py: { xs: 2, sm: 3, md: 4 } }}>
+      <Box sx={{ width: '100%', maxWidth: 1100, mx: 'auto', px: { xs: 1, sm: 2, md: 4 } }}>
+        <Typography variant="h3" fontWeight={700} sx={{ mb: { xs: 2, sm: 1 } }}>Mock Tests</Typography>
+        <Typography variant="subtitle1" sx={{ mb: { xs: 2, sm: 3 }, color: '#555' }}>
+          Practice and improve your knowledge
+        </Typography>
+        <Grid container spacing={{ xs: 2, sm: 3 }}>
+          {exams.map((exam, idx) => {
+            const status = getExamStatus(exam);
+            const score = getExamScore(exam);
+            return (
+              <Grid item xs={12} key={exam.id}>
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5, delay: idx * 0.1 }}
+                >
+                  <Card sx={{ borderRadius: 3, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.08)', p: 0, width: '100%' }}>
+                    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, py: { xs: 1, sm: 2 }, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+                      <Box sx={{ bgcolor: status === 'Completed' ? '#e6f9f0' : '#eaf2ff', borderRadius: 2, p: { xs: 1.5, sm: 2 }, display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: { xs: 48, sm: 64 }, minHeight: { xs: 48, sm: 64 } }}>
+                        {status === 'Completed' ? <CheckCircle sx={{ fontSize: { xs: 32, sm: 40 }, color: '#22c55e' }} /> : <Description sx={{ fontSize: { xs: 32, sm: 40 }, color: '#3b82f6' }} />}
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="h6" fontWeight={700} sx={{ mb: 0.5, fontSize: { xs: 16, sm: 18 } }}>{exam.title}</Typography>
+                        <Typography variant="body2" sx={{ color: '#666', mb: 1, fontSize: { xs: 14, sm: 16 } }}>{exam.subject}</Typography>
+                        <Box sx={{ display: 'flex', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap', mb: 1 }}>
+                          <Typography variant="body2" sx={{ color: '#555', fontSize: { xs: 13, sm: 15 } }}>⏱ {exam.duration} mins</Typography>
+                          <Typography variant="body2" sx={{ color: '#555', fontSize: { xs: 13, sm: 15 } }}>📝 {exam.questions} questions</Typography>
+                          <Chip label={exam.difficulty} color={difficultyColor[exam.difficulty]} size="small" sx={{ fontWeight: 600, fontSize: { xs: 12, sm: 14 } }} />
+                        </Box>
+                      </Box>
+                      {status === 'Completed' && score != null && (
+                        <Chip label={`Completed - ${score}%`} color="success" size="small" sx={{ fontWeight: 600, bgcolor: '#22c55e', color: '#fff', mr: { xs: 0, sm: 2 }, fontSize: { xs: 12, sm: 14 } }} />
+                      )}
+                      <motion.div whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.96 }} style={{ width: 'auto' }}>
+                        <Button
+                          variant="contained"
+                          color={status === 'Completed' ? 'inherit' : 'primary'}
+                          startIcon={status === 'Completed' ? <Replay /> : null}
+                          sx={{
+                            minWidth: { xs: 80, sm: 100 },
+                            fontWeight: 700,
+                            fontSize: { xs: 13, sm: 15 },
+                            px: 2.5,
+                            py: 1,
+                            borderRadius: 50,
+                            boxShadow: '0 2px 12px 0 rgba(79,140,255,0.18)',
+                            background: status === 'Completed' ? '#f3f4f6' : 'linear-gradient(90deg,#4f8cff,#2563eb)',
+                            color: status === 'Completed' ? '#23232a' : '#fff',
+                            transition: 'all 0.2s',
+                            '&:hover': {
+                              background: status === 'Completed' ? '#e0e7ff' : 'linear-gradient(90deg,#2563eb,#4f8cff)',
+                              boxShadow: '0 6px 20px 0 rgba(79,140,255,0.28)',
+                            },
+                            letterSpacing: 1,
+                            textTransform: 'uppercase',
+                            border: status === 'Completed' ? '1px solid #e0e7ff' : 'none',
+                            outline: 'none',
+                          }}
+                          onClick={() => handleStart(exam)}
+                        >
+                          {status === 'Completed' ? 'Retake' : 'Start Test'}
+                        </Button>
+                      </motion.div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </Grid>
+            );
+          })}
+        </Grid>
       </Box>
-      <Grid container spacing={2} mb={3}>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{
-            p: 2,
-            bgcolor: "linear-gradient(120deg,#e3eafe,#b2f2ff)",
-            borderRadius: 4,
-            boxShadow: 6,
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            transition: 'transform 0.3s',
-            '&:hover': { transform: 'scale(1.08)', boxShadow: 12 }
-          }}>
-            <PlayCircleFilledWhiteIcon sx={{ color: '#228be6', fontSize: 40, mb: 1, animation: 'pulse 1.5s infinite' }} />
-            <Typography fontWeight={700} color="#228be6">Available</Typography>
-            <Typography variant="h4" fontWeight={900} color="#228be6">{dashboardStats.available}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{
-            p: 2,
-            bgcolor: "linear-gradient(120deg,#d3f9d8,#b2f2bb)",
-            borderRadius: 4,
-            boxShadow: 6,
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            transition: 'transform 0.3s',
-            '&:hover': { transform: 'scale(1.08)', boxShadow: 12 }
-          }}>
-            <AssignmentTurnedInIcon sx={{ color: '#51cf66', fontSize: 40, mb: 1, animation: 'pulse 1.5s infinite' }} />
-            <Typography fontWeight={700} color="#51cf66">Completed</Typography>
-            <Typography variant="h4" fontWeight={900} color="#51cf66">{dashboardStats.completed}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{
-            p: 2,
-            bgcolor: "linear-gradient(120deg,#fff0f6,#ffd6e0)",
-            borderRadius: 4,
-            boxShadow: 6,
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            transition: 'transform 0.3s',
-            '&:hover': { transform: 'scale(1.08)', boxShadow: 12 }
-          }}>
-            <AccessTimeIcon sx={{ color: '#e64980', fontSize: 40, mb: 1, animation: 'pulse 1.5s infinite' }} />
-            <Typography fontWeight={700} color="#e64980">Attempts Used</Typography>
-            <Typography variant="h4" fontWeight={900} color="#e64980">{dashboardStats.attemptsUsed} / {dashboardStats.maxAttempts}</Typography>
-          </Card>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{
-            p: 2,
-            bgcolor: "linear-gradient(120deg,#fff3bf,#ffe066)",
-            borderRadius: 4,
-            boxShadow: 6,
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
-            transition: 'transform 0.3s',
-            '&:hover': { transform: 'scale(1.08)', boxShadow: 12 }
-          }}>
-            <EmojiEventsIcon sx={{ color: '#fab005', fontSize: 40, mb: 1, animation: 'pulse 1.5s infinite' }} />
-            <Typography fontWeight={700} color="#fab005">Achievements</Typography>
-            <Typography variant="h4" fontWeight={900} color="#fab005">{dashboardStats.achievements}</Typography>
-            {dashboardStats.achievementsArr.length > 0 && (
-              <Box sx={{ mt: 1 }}>
-                {dashboardStats.achievementsArr.map((ach, idx) => (
-                  <Typography key={idx} fontSize={13} color="#fab005">🏅 {ach}</Typography>
-                ))}
-              </Box>
-            )}
-          </Card>
-        </Grid>
-      </Grid>
-      {/* Quick Action: Continue Last Test */}
-      {inProgressTests > 0 && (
-        <Box sx={{ mt: 2, mb: 2, textAlign: 'center' }}>
-          <Button
-            variant="contained"
-            color="primary"
-            size="large"
-            sx={{ fontWeight: 700, fontSize: 18, px: 5, py: 1.5, borderRadius: 3, background: 'linear-gradient(90deg,#6a82fb,#fc5c7d)' }}
-            startIcon={<PlayCircleFilledWhiteIcon />}
-            onClick={() => {
-              // Find the first in-progress test and start it
-              const inProg = exams.find(e => getExamStatus(e) === "In Progress");
-              if (inProg) handleStart(inProg);
-            }}
-          >
-            Continue Last Test
-          </Button>
-        </Box>
-      )}
-      <Grid container spacing={3}>
-        {filteredExams.map((exam) => {
-          const status = getExamStatus(exam);
-          const score = getExamScore(exam);
-          const attempts = getExamAttempts(exam);
-          return (
-            <Grid item xs={12} sm={6} md={4} key={exam.id}>
-              <Card sx={{ p: 2, borderRadius: 4, boxShadow: 2, bgcolor: '#fff', minHeight: 240 }}>
-                <CardContent>
-                  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-                    <Typography variant="h6" fontWeight={700}>
-                      {exam.title}
-                    </Typography>
-                    <Chip label={status} color={statusColor[status]} size="small" />
-                  </Box>
-                  <Typography color="text.secondary" fontSize={15} mb={1}>
-                    {exam.subject}
-                  </Typography>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1 }}>
-                    <Tooltip title="Duration">
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                        <AccessTimeIcon fontSize="small" />
-                        <span>{exam.subject === "Operating Systems" ? 12 : exam.duration} minutes</span>
-                      </Box>
-                    </Tooltip>
-                    <Tooltip title="Questions">
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                        <DescriptionIcon fontSize="small" /> <span>{exam.questions} questions</span>
-                      </Box>
-                    </Tooltip>
-                  </Box>
-                  <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1 }}>
-                    <Chip label={exam.difficulty} color={difficultyColor[exam.difficulty]} size="small" />
-                    <Typography color="text.secondary" fontSize={13}>{attempts}/{Math.max(attempts, exam.maxAttempts)} attempts</Typography>
-                  </Box>
-                  {/* Due date removed */}
-                  {status === "Completed" && score != null && (
-                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-                      <EmojiEventsIcon color="warning" fontSize="small" />
-                      <Typography color="success.main" fontWeight={700} fontSize={15}>Score: {score}%</Typography>
-                    </Box>
-                  )}
-                </CardContent>
-                <CardActions>
-                  {status === "Available" && !exam.locked && (
-                    <Button fullWidth variant="contained" sx={{ background: "linear-gradient(90deg, #6a82fb, #fc5c7d)", color: "#fff", fontWeight: 700 }} onClick={() => handleStart(exam)}>
-                      Start Test
-                    </Button>
-                  )}
-                  {status === "In Progress" && !exam.locked && (
-                    <Button fullWidth variant="contained" sx={{ background: "linear-gradient(90deg, #6a82fb, #fc5c7d)", color: "#fff", fontWeight: 700 }} onClick={() => handleStart(exam)}>
-                      Continue Test
-                    </Button>
-                  )}
-                  {exam.locked && (
-                    <Button fullWidth variant="contained" color="warning" disabled sx={{ fontWeight: 700 }}>
-                      No Questions Available
-                    </Button>
-                  )}
-                  {status === "Completed" && (
-                    <>
-                      <Button fullWidth variant="outlined" color="success" sx={{ fontWeight: 700, mb: 1 }} onClick={() => handleViewResults(exam)}>
-                        View Results
-                      </Button>
-                      <Button fullWidth variant="contained" color="primary" sx={{ fontWeight: 700 }} onClick={() => handleStart(exam, true)}>
-                        Restart Test
-                      </Button>
-                    </>
-                  )}
-                </CardActions>
-              </Card>
-            </Grid>
-          );
-        })}
-      </Grid>
-      <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
-        <DialogContent sx={{ p: 0, position: 'relative', bgcolor: 'background.default' }}>
-          <IconButton onClick={handleClose} sx={{ position: 'absolute', top: 8, right: 8, zIndex: 2 }}>
+
+      {/* Test History Section */}
+      {/* Test History section removed as requested */}
+      {/* Test Instructions Modal */}
+      <Dialog open={showInstructions} onClose={() => setShowInstructions(false)} maxWidth="xs" fullWidth>
+        <DialogContent sx={{ p: 3, position: 'relative' }}>
+          <IconButton onClick={() => setShowInstructions(false)} sx={{ position: 'absolute', top: 8, right: 8 }}>
             <CloseIcon />
           </IconButton>
           {activeExam && (
+            <>
+              <Typography variant="h5" fontWeight={700} mb={2}>{activeExam.title}</Typography>
+              <Grid container spacing={2} mb={2}>
+                <Grid item xs={4} sx={{ textAlign: 'center' }}>
+                  <Box sx={{ bgcolor: '#f1f5ff', borderRadius: 2, p: 2 }}>
+                    <AccessTimeIcon sx={{ color: '#2563eb', fontSize: 32, mb: 1 }} />
+                    <Typography variant="h6" fontWeight={700}>{activeExam.duration}</Typography>
+                    <Typography fontSize={13} color="text.secondary">Minutes</Typography>
+                  </Box>
+                </Grid>
+                <Grid item xs={4} sx={{ textAlign: 'center' }}>
+                  <Box sx={{ bgcolor: '#f1f5ff', borderRadius: 2, p: 2 }}>
+                    <DescriptionIcon sx={{ color: '#7c3aed', fontSize: 32, mb: 1 }} />
+                    <Typography variant="h6" fontWeight={700}>{activeExam.questions}</Typography>
+                    <Typography fontSize={13} color="text.secondary">Questions</Typography>
+                  </Box>
+                </Grid>
+                <Grid item xs={4} sx={{ textAlign: 'center' }}>
+                  <Box sx={{ bgcolor: '#f1f5ff', borderRadius: 2, p: 2 }}>
+                    <TrendingUpIcon sx={{ color: '#f59e42', fontSize: 32, mb: 1 }} />
+                    <Typography variant="h6" fontWeight={700}>{activeExam.difficulty}</Typography>
+                    <Typography fontSize={13} color="text.secondary">Difficulty</Typography>
+                  </Box>
+                </Grid>
+              </Grid>
+              <Typography fontWeight={700} mb={1}>Test Instructions</Typography>
+              <Box component="ul" sx={{ pl: 3, mb: 3 }}>
+                <li>You have {activeExam.duration} minutes to complete the test</li>
+                <li>Each question carries equal marks</li>
+                <li>You can review and change answers before submission</li>
+                <li>Results will be shown immediately after submission</li>
+              </Box>
+              <Button variant="contained" color="primary" fullWidth sx={{ fontWeight: 700, fontSize: 16, py: 1.5 }} onClick={handleStartConfirmed} startIcon={<PlayCircleFilledWhiteIcon />}>Start Test Now</Button>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* MCQTest Modal: Show when test is started */}
+      <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+        <DialogContent sx={{ p: 0 }}>
+          {activeExam && (
             <MCQTest
               amount={activeExam.questions}
-              category={activeExam.subject === "Operating Systems" ? "OS" : activeExam.apiCategory}
-              difficulty={activeExam.difficulty?.toLowerCase()}
+              category={activeExam.subject}
+              difficulty={activeExam.difficulty}
               onComplete={handleComplete}
             />
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Test Review Modal: Show after test is completed */}
       <Dialog open={!!viewResultExam} onClose={handleCloseResults} maxWidth="md" fullWidth>
-        <DialogContent sx={{ p: 4, textAlign: 'center' }}>
-          <Typography variant="h5" fontWeight={700} mb={2}>Test Result</Typography>
-          {viewResultExam && (
+        <DialogContent sx={{ p: 3, position: 'relative' }}>
+          <IconButton onClick={handleCloseResults} sx={{ position: 'absolute', top: 8, right: 8 }}>
+            <CloseIcon />
+          </IconButton>
+          {viewResultExam && userProgress[viewResultExam.id] && userProgress[viewResultExam.id].lastResult && (
             <>
-              <Typography variant="h6" mb={1}>{viewResultExam.title}</Typography>
-              <Typography color="text.secondary" mb={2}>{viewResultExam.subject}</Typography>
-              <Typography variant="h6" color="success.main" mb={2}>
-                Score: {getExamScore(viewResultExam)}%
-              </Typography>
-              <Typography color="text.secondary" mb={2}>
-                Attempts: {getExamAttempts(viewResultExam)} / {viewResultExam.maxAttempts}
-              </Typography>
-              {userProgress[viewResultExam.id]?.lastResult?.details && (
-                <Box sx={{ textAlign: 'left', mt: 3, maxHeight: 350, overflowY: 'auto' }}>
-                  {userProgress[viewResultExam.id].lastResult.details.map((res, idx) => (
-                    <Box key={idx} sx={{ mb: 2, p: 2, borderRadius: 2, bgcolor: res.correct ? '#e6fcf5' : '#fff0f0' }}>
-                      <Typography fontWeight={600} mb={0.5}>
-                        Q{idx + 1}: {res.question.replace(/&quot;|&#039;/g, '"')}
-                      </Typography>
+              <Typography variant="h4" fontWeight={700} mb={2} color="primary">Test Review: {viewResultExam.title}</Typography>
+              <Typography variant="h6" fontWeight={600} mb={1}>Score: {userProgress[viewResultExam.id].lastResult.score} / {userProgress[viewResultExam.id].lastResult.total} ({userProgress[viewResultExam.id].score}%)</Typography>
+              <Box sx={{ mb: 3 }}>
+                {userProgress[viewResultExam.id].lastResult.details && userProgress[viewResultExam.id].lastResult.details.map((q, idx) => (
+                  <Box key={idx} sx={{ mb: 2, p: 2, borderRadius: 2, bgcolor: q.correct ? '#e6fcf5' : '#fff0f0', boxShadow: 1 }}>
+                    <Typography fontWeight={700} mb={0.5}>Q{idx + 1}. {q.question}</Typography>
+                    <Typography fontSize={15} mb={0.5}>
+                      Your answer: <b style={{ color: q.correct ? '#2b8a3e' : '#e03131' }}>{q.userAnswer ? q.userAnswer : <i>Not answered</i>}</b>
+                    </Typography>
+                    {!q.correct && (
                       <Typography fontSize={15} mb={0.5}>
-                        Your answer: <b style={{ color: res.correct ? '#2b8a3e' : '#e03131' }}>{res.userAnswer ? res.userAnswer : <i>Not answered</i>}</b>
+                        Correct answer: <b style={{ color: '#1976d2' }}>{q.correctAnswer}</b>
                       </Typography>
-                      {!res.correct && (
-                        <Typography fontSize={15} mb={0.5}>
-                          Correct answer: <b style={{ color: '#1976d2' }}>{res.correctAnswer}</b>
-                        </Typography>
-                      )}
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-                        {res.allAnswers.map((ans, i) => (
-                          <span key={i} style={{
-                            padding: '2px 8px',
-                            borderRadius: 8,
-                            background: ans === res.correctAnswer ? '#d0ebff' : '#f1f3f5',
-                            color: ans === res.correctAnswer ? '#1976d2' : '#495057',
-                            fontWeight: ans === res.userAnswer ? 700 : 400,
-                          }}>{ans}</span>
-                        ))}
-                      </Box>
-                    </Box>
-                  ))}
-                </Box>
-              )}
-              <Button variant="contained" onClick={handleCloseResults} sx={{ mt: 2 }}>Close</Button>
+                    )}
+                  </Box>
+                ))}
+              </Box>
             </>
           )}
         </DialogContent>
       </Dialog>
+
     </Box>
   );
 };

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { doc, getDoc, setDoc, updateDoc, arrayUnion } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -10,12 +11,18 @@ export function useCourseProgress(courseId, lessonsCount) {
 
   useEffect(() => {
     if (!user) return;
+    setLoading(true);
     const fetchProgress = async () => {
-      const ref = doc(db, 'users', user.uid, 'courseProgress', courseId);
-      const snap = await getDoc(ref);
-      if (snap.exists()) {
-        setCompletedLessons(snap.data().completedLessons || []);
-      } else {
+      try {
+        const userDocRef = doc(db, 'userProgress', user.uid);
+        const userDoc = await getDoc(userDocRef);
+        if (userDoc.exists()) {
+          const data = userDoc.data();
+          setCompletedLessons(data[courseId] || []);
+        } else {
+          setCompletedLessons([]);
+        }
+      } catch (error) {
         setCompletedLessons([]);
       }
       setLoading(false);
@@ -25,9 +32,23 @@ export function useCourseProgress(courseId, lessonsCount) {
 
   const markLessonComplete = async (lessonIdx) => {
     if (!user) return;
-    const ref = doc(db, 'users', user.uid, 'courseProgress', courseId);
-    await setDoc(ref, { completedLessons: arrayUnion(lessonIdx) }, { merge: true });
-    setCompletedLessons((prev) => prev.includes(lessonIdx) ? prev : [...prev, lessonIdx]);
+    try {
+      const userDocRef = doc(db, 'userProgress', user.uid);
+      const userDoc = await getDoc(userDocRef);
+      let progressData = {};
+      if (userDoc.exists()) {
+        progressData = userDoc.data();
+      }
+      const updatedLessons = progressData[courseId] ? [...progressData[courseId]] : [];
+      if (!updatedLessons.includes(lessonIdx)) {
+        updatedLessons.push(lessonIdx);
+      }
+      progressData[courseId] = updatedLessons;
+      await setDoc(userDocRef, progressData, { merge: true });
+      setCompletedLessons(updatedLessons);
+    } catch (error) {
+      // Optionally handle error
+    }
   };
 
   return { completedLessons, markLessonComplete, loading };

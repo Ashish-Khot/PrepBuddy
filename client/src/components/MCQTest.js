@@ -37,9 +37,9 @@ const MCQTest = ({ amount = 10, category, difficulty, onComplete }) => {
     setError(null);
     import("../data/questions").then((mod) => {
       let filtered = mod.questions;
-      // Filter by course if category is OS
-      if (category === "OS" || category === "Operating Systems") {
-        filtered = filtered.filter(q => q.course === "OS");
+      // Filter by course/subject for the selected test
+      if (category) {
+        filtered = filtered.filter(q => q.course === category || q.subject === category);
       }
       // Limit to amount
       if (filtered.length > amount) {
@@ -54,7 +54,7 @@ const MCQTest = ({ amount = 10, category, difficulty, onComplete }) => {
       }));
       setQuestions(qs);
       setLoading(false);
-      if (qs.length === 0) setError("No questions found for this course.");
+      if (qs.length === 0) setError("No questions found for this test.");
     }).catch(() => {
       setError("Failed to load questions.");
       setLoading(false);
@@ -62,7 +62,9 @@ const MCQTest = ({ amount = 10, category, difficulty, onComplete }) => {
   }, [amount, category, difficulty]);
 
   const handleNext = () => {
-    const newAnswers = [...answers, selected];
+    // Update answer for current question index
+    const newAnswers = [...answers];
+    newAnswers[current] = selected;
     setAnswers(newAnswers);
     setSelected("");
     if (current + 1 < questions.length) {
@@ -74,6 +76,7 @@ const MCQTest = ({ amount = 10, category, difficulty, onComplete }) => {
 
   const handleJump = (idx) => {
     setCurrent(idx);
+    setSelected(answers[idx] || "");
   };
 
   const handleSubmit = () => {
