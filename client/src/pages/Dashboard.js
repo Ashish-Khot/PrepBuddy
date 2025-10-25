@@ -42,10 +42,14 @@ const Dashboard = () => {
   const [courses, setCourses] = useState([]);
   const [courseProgress, setCourseProgress] = useState([]);
   const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [studyStreak, setStudyStreak] = useState(1);
+  const navigateToCourse = (category, courseId) => {
+    navigate(`/category/${encodeURIComponent(category)}/${courseId}`);
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -61,22 +65,52 @@ const Dashboard = () => {
     } catch {}
     setDashboard(dashboardData);
 
-
     // Fetch course progress from Firestore
     const fetchProgress = async () => {
       let userCourseProgress = {};
+      let lastCompletedDate = null;
+      let streak = 1;
       try {
         const userDocRef = doc(db, 'userProgress', user.uid);
         const userDoc = await getDoc(userDocRef);
         if (userDoc.exists()) {
           userCourseProgress = userDoc.data();
+          // Assume userCourseProgress has a completedDates array: [{date: 'YYYY-MM-DD', courseId: 'os', lessonId: '1'}]
+          if (userCourseProgress.completedDates && userCourseProgress.completedDates.length > 0) {
+            // Sort dates descending
+            const sorted = userCourseProgress.completedDates.sort((a, b) => new Date(b.date) - new Date(a.date));
+            lastCompletedDate = sorted[0].date;
+            // Calculate streak
+            let today = new Date();
+            today.setHours(0,0,0,0);
+            let streakCount = 1;
+            for (let i = 0; i < sorted.length - 1; i++) {
+              const d1 = new Date(sorted[i].date);
+              const d2 = new Date(sorted[i+1].date);
+              const diff = (d1 - d2) / (1000*60*60*24);
+              if (diff === 1) {
+                streakCount++;
+              } else if (diff > 1) {
+                break;
+              }
+            }
+            // If last completed date is today, use streakCount, else reset to 1
+            if (lastCompletedDate === today.toISOString().slice(0,10)) {
+              streak = streakCount;
+            } else {
+              streak = 1;
+            }
+          }
         }
       } catch {}
+      setStudyStreak(streak);
       const progressArr = allCourses.map((course, idx) => {
         const completedLessons = userCourseProgress[course.id] || [];
         const totalLessons = course.lessonsList ? course.lessonsList.length : 0;
         const percent = totalLessons > 0 ? Math.round((completedLessons.length / totalLessons) * 100) : 0;
         return {
+          id: course.id,
+          category: course.category,
           name: course.title,
           teacher: course.teacher,
           progress: percent,
@@ -139,18 +173,34 @@ const Dashboard = () => {
       <Box sx={{ flexGrow: 1, p: { xs: 1, md: 3 }, pt: 0 }}>
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           {/* Welcome Banner */}
-          <Box sx={{ mb: 2, px: { xs: 2, md: 4 }, py: 2.5, borderRadius: 4, background: 'linear-gradient(90deg, #6a82fb 0%, #fc5c7d 100%)', boxShadow: '0 4px 24px 0 rgba(31,38,135,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 70 }}>
-            <Box>
-              <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', mb: 0.5, fontSize: 26 }}>
-                Welcome back, {user.displayName || user.email.split('@')[0]}! <span role="img" aria-label="wave">👋</span>
-              </Typography>
-              <Typography sx={{ color: '#f3f3f3', fontSize: 15 }}>Ready to continue your learning journey today?</Typography>
-            </Box>
+            <Box sx={{ mb: 2, px: { xs: 2, md: 4 }, py: 2.5, borderRadius: 4, background: 'linear-gradient(90deg, #6a82fb 0%, #fc5c7d 100%)', boxShadow: '0 4px 24px 0 rgba(31,38,135,0.10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 70 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                {profile?.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt="Profile"
+                    className="dashboard-profile-img"
+                  />
+                ) : (
+                  <div className="dashboard-profile-img dashboard-default-avatar">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="22" cy="22" r="22" fill="#e0e7ff" />
+                      <path d="M22 23c3.3 0 6-2.7 6-6s-2.7-6-6-6-6 2.7-6 6 2.7 6 6 6zm0 2c-4 0-12 2-12 6v3c0 1.1.9 2 2 2h20c1.1 0 2-.9 2-2v-3c0-4-8-6-12-6z" fill="#6366f1" />
+                    </svg>
+                  </div>
+                )}
+                <Box>
+                  <Typography variant="h5" fontWeight={800} sx={{ color: '#fff', mb: 0.5, fontSize: 26 }}>
+                    Welcome back, {profile.fullName || profile.email.split('@')[0]}! <span role="img" aria-label="wave">👋</span>
+                  </Typography>
+                  <Typography sx={{ color: '#f3f3f3', fontSize: 15 }}>Ready to continue your learning journey today?</Typography>
+                </Box>
+              </Box>
           </Box>
           {/* Stats Cards */}
           <Grid container spacing={2} mb={2}>
             <Grid item xs={6} md={3}>
-              <Card sx={{ p: 2, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#e3eafe 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 100, transition: 'box-shadow 0.2s', ':hover': { boxShadow: '0 4px 24px 0 rgba(31,38,135,0.18)' } }}>
+              <Card sx={{ p: 3, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#e3eafe 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 180, minWidth: 200, height: 180, width: 200, transition: 'box-shadow 0.3s, transform 0.3s', gap: 1.5, ':hover': { boxShadow: '0 8px 32px 0 rgba(31,38,135,0.22)', transform: 'translateY(-8px) scale(1.06)' } }}>
                 <TrendingUpIcon sx={{ fontSize: 30, color: '#6a82fb', mb: 1 }} />
                 <Typography variant="h6" fontWeight={700}>{overallProgress}%</Typography>
                 <LinearProgress variant="determinate" value={overallProgress} sx={{ width: '80%', height: 7, borderRadius: 4, mt: 1, background: '#fff', '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#6a82fb,#fc5c7d)' } }} />
@@ -158,25 +208,29 @@ const Dashboard = () => {
               </Card>
             </Grid>
             <Grid item xs={6} md={3}>
-              <Card sx={{ p: 2, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#f3eafe 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 100, transition: 'box-shadow 0.2s', ':hover': { boxShadow: '0 4px 24px 0 rgba(31,38,135,0.18)' } }}>
+              <Card sx={{ p: 3, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#f3eafe 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 180, minWidth: 200, height: 180, width: 200, transition: 'box-shadow 0.3s, transform 0.3s', gap: 1.5, ':hover': { boxShadow: '0 8px 32px 0 rgba(252,92,125,0.22)', transform: 'translateY(-8px) scale(1.06)' } }}>
                 <SchoolIcon sx={{ fontSize: 30, color: '#fc5c7d', mb: 1 }} />
                 <Typography variant="h6" fontWeight={700}>{activeCoursesCount}</Typography>
                 <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 }}>Active Courses</Typography>
               </Card>
             </Grid>
             <Grid item xs={6} md={3}>
-              <Card sx={{ p: 2, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#eafcef 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 100, transition: 'box-shadow 0.2s', ':hover': { boxShadow: '0 4px 24px 0 rgba(31,38,135,0.18)' } }}>
+              <Card sx={{ p: 3, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#eafcef 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 180, minWidth: 200, height: 180, width: 200, transition: 'box-shadow 0.3s, transform 0.3s', gap: 1.5, ':hover': { boxShadow: '0 8px 32px 0 rgba(34,197,94,0.22)', transform: 'translateY(-8px) scale(1.06)' } }}>
                 <CheckCircleIcon sx={{ fontSize: 30, color: '#22c55e', mb: 1 }} />
                 <Typography variant="h6" fontWeight={700}>{completedCoursesCount}</Typography>
                 <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 }}>Completed</Typography>
               </Card>
             </Grid>
             <Grid item xs={6} md={3}>
-              <Card sx={{ p: 2, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: 'linear-gradient(135deg,#fff5e3 60%,#fff 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 100, transition: 'box-shadow 0.2s', ':hover': { boxShadow: '0 4px 24px 0 rgba(31,38,135,0.18)' } }}>
-                <AccessTimeIcon sx={{ fontSize: 30, color: '#fbbf24', mb: 1 }} />
-                <Typography variant="h6" fontWeight={700}>{studyHours}h</Typography>
-                <LinearProgress variant="determinate" value={Math.min(studyHours, 100)} sx={{ width: '80%', height: 7, borderRadius: 4, mt: 1, background: '#fff', '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#fbbf24,#fc5c7d)' } }} />
-                <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 }}>Study Hours</Typography>
+              <Card sx={{ p: 3, borderRadius: 4, boxShadow: '0 2px 12px 0 rgba(31,38,135,0.10)', bgcolor: '#f6fcfa', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 180, minWidth: 200, height: 180, width: 200, transition: 'box-shadow 0.3s, transform 0.3s', gap: 2, position: 'relative', ':hover': { boxShadow: '0 8px 32px 0 rgba(251,191,36,0.22)', transform: 'translateY(-8px) scale(1.06)' } }}>
+                <Box sx={{ mt: 1, mb: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                  <svg width="40" height="40" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', margin: '0 auto' }}>
+                    <path d="M16 4C16 4 20 10 20 14C20 16.2091 18.2091 18 16 18C13.7909 18 12 16.2091 12 14C12 10 16 4 16 4Z" fill="#fff200"/>
+                    <path d="M16 18C18.2091 18 20 16.2091 20 14C20 10 16 4 16 4C16 4 12 10 12 14C12 16.2091 13.7909 18 16 18Z" fill="#ff6a00"/>
+                  </svg>
+                </Box>
+                <Typography sx={{ fontSize: 24, fontWeight: 700, color: '#181A2A', mt: 0, mb: 0.5 }}>{studyStreak}</Typography>
+                <Typography color="text.secondary" sx={{ fontSize: 15, fontWeight: 500, mb: 0 }}>Study Streak</Typography>
               </Card>
             </Grid>
           </Grid>
@@ -206,7 +260,15 @@ const Dashboard = () => {
                         </Box>
                         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                           <SchoolIcon sx={{ fontSize: 28, color: '#6a82fb', bgcolor: '#e3eafe', borderRadius: '50%', p: 0.5, mb: 1 }} />
-                          <Button variant="contained" color={course.progress === 100 ? 'success' : 'primary'} endIcon={<ArrowForwardIcon />} sx={{ borderRadius: 50, fontWeight: 700, px: 2, py: 0.5, fontSize: 13, boxShadow: '0 2px 12px 0 rgba(79,140,255,0.18)', textTransform: 'none' }}>{course.progress === 100 ? 'Completed' : 'Continue'}</Button>
+                          <Button
+                            variant="contained"
+                            color={course.progress === 100 ? 'success' : 'primary'}
+                            endIcon={<ArrowForwardIcon />}
+                            sx={{ borderRadius: 50, fontWeight: 700, px: 2, py: 0.5, fontSize: 13, boxShadow: '0 2px 12px 0 rgba(79,140,255,0.18)', textTransform: 'none' }}
+                            onClick={() => navigateToCourse(course.category, course.id)}
+                          >
+                            {course.progress === 100 ? 'Completed' : 'Continue'}
+                          </Button>
                         </Box>
                       </Box>
                     </Grid>

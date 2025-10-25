@@ -31,9 +31,28 @@ function Chatbot() {
   };
 
   const sendMessage = async (userText) => {
-    // ...existing code for API call...
-    // For demo, just echo userText
-    setMessages(prev => [...prev, { sender: 'bot', text: `You selected: ${userText}`, timestamp: new Date().toLocaleTimeString() }]);
+    try {
+      const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer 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',
+          'Content-Type': 'application/json',
+          'HTTP-Referer': window.location.origin,
+          'X-Title': 'PrepBuddy',
+        },
+        body: JSON.stringify({
+          model: 'openai/gpt-4o',
+          messages: [
+            { role: 'user', content: userText },
+          ],
+        }),
+      });
+      const data = await response.json();
+      const botReply = data.choices?.[0]?.message?.content || 'Sorry, I could not get an answer.';
+      setMessages(prev => [...prev, { sender: 'bot', text: botReply, timestamp: new Date().toLocaleTimeString() }]);
+    } catch (err) {
+      setMessages(prev => [...prev, { sender: 'bot', text: 'Error fetching answer. Please try again later.', timestamp: new Date().toLocaleTimeString() }]);
+    }
   };
 
   const handleSend = async () => {
@@ -77,26 +96,37 @@ function Chatbot() {
           <div className="chatbot-messages">
             {messages.map((msg, idx) => (
               <div key={idx} className={`chatbot-message ${msg.sender}`}> 
-                <div className={`chatbot-message-bubble chatbot-bubble-${msg.sender} ${msg.isOption ? 'chatbot-option-bubble' : ''}`}>
-                  <div className="chatbot-message-sender">{msg.sender === 'user' ? 'You' : 'PrepBuddy'}</div>
-                  <span className="chatbot-message-text">{msg.text}</span>
-                  <div className="chatbot-message-time">{msg.timestamp}</div>
+                <div className={`chatbot-message-bubble chatbot-bubble-${msg.sender} ${msg.isOption ? 'chatbot-option-bubble' : ''}`}
+                  style={{
+                    background: msg.sender === 'user' ? '#6366f1' : '#fff',
+                    color: msg.sender === 'user' ? '#fff' : '#222',
+                    borderRadius: msg.sender === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                    boxShadow: '0 2px 8px rgba(60,60,120,0.10)',
+                    padding: '14px 18px',
+                    marginBottom: '8px',
+                    maxWidth: '80%',
+                    alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
+                  }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.95rem', marginBottom: 2, color: msg.sender === 'user' ? '#fff' : '#6366f1' }}>{msg.sender === 'user' ? 'You' : 'PrepBuddy'}</div>
+                  <span style={{ display: 'block', marginBottom: 4, wordBreak: 'break-word', fontSize: '1.05rem' }}>{msg.text}</span>
+                  <div style={{ fontSize: '0.8rem', color: msg.sender === 'user' ? '#e0e7ff' : '#a1a1aa', marginTop: 2 }}>{msg.timestamp}</div>
                 </div>
               </div>
             ))}
             <div ref={messagesEndRef} />
           </div>
-          <div className="chatbot-input-area">
+          <div className="chatbot-input-area" style={{ background: '#f3f4f6', padding: '14px 20px', borderTop: '1px solid #e0e7ff', display: 'flex', alignItems: 'center' }}>
             <input
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Type your message..."
               className="chatbot-input"
+              style={{ flex: 1, padding: '10px 14px', borderRadius: 12, border: '1px solid #c7d2fe', fontSize: '1rem', outline: 'none', marginRight: 8, background: '#fff' }}
               onKeyDown={e => e.key === 'Enter' && handleSend()}
               disabled={loading}
             />
-            <button onClick={handleSend} className="chatbot-send-btn" disabled={loading || !input.trim()}>
+            <button onClick={handleSend} className="chatbot-send-btn" style={{ background: '#6366f1', color: '#fff', border: 'none', borderRadius: 12, padding: '10px 22px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s' }} disabled={loading || !input.trim()}>
               {loading ? 'Sending...' : 'Send'}
             </button>
           </div>

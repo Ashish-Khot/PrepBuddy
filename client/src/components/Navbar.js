@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -33,8 +33,8 @@ const Navbar = () => {
           )}
           {user && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Avatar src={user.photoURL || ''} alt={user.displayName || user.email} />
-              <Typography variant="subtitle1" sx={{ color: 'white' }}>{user.displayName || user.email}</Typography>
+              <Avatar src={profile.avatarUrl || ''} alt={profile.fullName || profile.email} />
+              <Typography variant="subtitle1" sx={{ color: 'white' }}>{profile.fullName || profile.email}</Typography>
               <EventNoteIcon sx={{ fontSize: 36, color: '#90caf9', bgcolor: '#e3eafe', borderRadius: '50%', p: 1, boxShadow: 2 }} />
               <Button color="inherit" onClick={handleLogout}>Logout</Button>
             </Box>

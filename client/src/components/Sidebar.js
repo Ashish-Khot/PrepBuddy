@@ -23,7 +23,7 @@ const navItems = [
 
 
 const Sidebar = ({ selected, onSelect }) => {
-  const { user, logout } = useAuth();
+  const { user, profile, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleNav = (idx, path) => {
@@ -41,10 +41,10 @@ const Sidebar = ({ selected, onSelect }) => {
       }}
     >
       <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Avatar sx={{ width: 64, height: 64, mb: 1, bgcolor: 'primary.main', fontSize: 32 }} src={user?.photoURL || ''}>
-          {user?.displayName ? user.displayName[0] : user?.email[0]}
+        <Avatar sx={{ width: 64, height: 64, mb: 1, bgcolor: 'primary.main', fontSize: 32 }} src={profile.avatarUrl || ''}>
+          {profile.fullName ? profile.fullName[0] : profile.email[0]}
         </Avatar>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>{user?.displayName || user?.email}</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 700 }}>{profile.fullName || profile.email}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Student Dashboard</Typography>
       </Box>
       <Divider />
