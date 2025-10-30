@@ -8,6 +8,8 @@ import ScheduleIcon from '@mui/icons-material/Schedule';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import VideoCameraFrontIcon from '@mui/icons-material/VideoCameraFront';
 
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -16,8 +18,10 @@ const navItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
   { text: 'Courses', icon: <MenuBookIcon />, path: '/category' },
   { text: 'Tests & Exams', icon: <AssignmentIcon />, path: '/tests' },
+  { text: 'Group Study', icon: <VideoCameraFrontIcon />, path: '/groupstudy' },
   { text: 'My Notes', icon: <NoteIcon />, path: '/notes' },
   { text: 'Schedule', icon: <ScheduleIcon />, path: '/schedule' },
+  { text: 'Analytics', icon: <TrendingUpIcon />, path: '/analytics' },
   { text: 'AI Assistant', icon: <SmartToyIcon />, path: '/ai-assistant' },
 ];
 

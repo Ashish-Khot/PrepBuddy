@@ -1,9 +1,12 @@
 import React from 'react';
 import Chatbot from './components/Chatbot';
+import AIMentor from './components/AIMentor';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+// import { BrowserRouter as Router, Route, Switch } from 'react-router-dom';
+// import AIAssistant from './pages/AIAssistant';
 
 const theme = createTheme({
   palette: {
@@ -14,7 +17,6 @@ const theme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 24,
           textTransform: 'none'
         }
       }
@@ -33,8 +35,13 @@ import Contact from './pages/Contact';
 import Schedule from './pages/Schedule';
 import Tests from './pages/Tests';
 import Settings from './pages/Settings';
+import GroupStudyDashboard from './groupstudy/GroupStudyDashboard';
+import ChatsAndNotes from './groupstudy/ChatsAndNotes';
+import OnlineMeetings from './groupstudy/OnlineMeetings';
 import LandingPage from './pages/LandingPage';
-import GroupStudyHome from './groupstudy/GroupStudyHome';
+import AIAssistant from './pages/AIAssistant';
+
+
 
 function App() {
   const location = useLocation();
@@ -51,10 +58,13 @@ function App() {
       <CssBaseline />
       {!hideNavbar && <Navbar />}
       <Routes>
-    <Route path="/" element={<LandingPage />} />
+        <Route path="/groupstudy" element={<GroupStudyDashboard />} />
+        <Route path="/groupstudy/chats" element={<ChatsAndNotes />} />
+        <Route path="/groupstudy/meetings" element={<OnlineMeetings />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-  <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/category" element={<CategoryList />} />
         <Route path="/category/:categoryName" element={<CategoryCourses />} />
@@ -63,9 +73,13 @@ function App() {
         <Route path="/schedule" element={<Schedule />} />
         <Route path="/tests" element={<Tests />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/groupstudy" element={<GroupStudyHome />} />
+  <Route path="/ai-assistant" element={<AIAssistant />} />
       </Routes>
       {location.pathname === '/dashboard' && <Chatbot />}
+      {/* Show AI Mentor on dashboard and main pages */}
+      {['/dashboard','/category','/category/:categoryName','/category/:categoryName/:id','/groupstudy','/groupstudy/chats','/groupstudy/meetings'].some(p => location.pathname.startsWith(p.replace(/:.*$/, ''))) && (
+        <AIMentor />
+      )}
     </ThemeProvider>
   );
 }
